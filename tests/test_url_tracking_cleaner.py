@@ -1,5 +1,10 @@
+import os
+from contextlib import redirect_stdout
+from io import StringIO
+import tempfile
 import unittest
-from url_tracking_cleaner import clean_text, clean_url
+from pathlib import Path
+from url_tracking_cleaner import clean_text, clean_url, main
 
 class URLTests(unittest.TestCase):
     def test_tracking_query_removed(self): self.assertEqual(clean_url("https://example.test/p?utm_source=news&id=3"),"https://example.test/p?id=3")
@@ -18,5 +23,15 @@ class URLTests(unittest.TestCase):
     def test_invalid_port_rejected(self):
         with self.assertRaisesRegex(ValueError,"invalid port"): clean_url("https://x.test:99999/")
     def test_text_blank_lines_preserved(self): self.assertEqual(clean_text("https://x.test/?utm_x=1\n\n"),"https://x.test/\n\n")
+    def test_hard_link_output_cannot_overwrite_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/"source.txt"; alias=Path(tmp)/"alias.txt"
+            source.write_text("https://x.test/?utm_x=1\n",encoding="utf-8")
+            try: os.link(source,alias)
+            except OSError as exc: self.skipTest(f"hard links unavailable: {exc}")
+            original=source.read_bytes()
+            with redirect_stdout(StringIO()):
+                self.assertEqual(main([str(source),str(alias)]),2)
+            self.assertEqual(source.read_bytes(),original)
 
 if __name__=="__main__": unittest.main()
