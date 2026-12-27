@@ -1,6 +1,7 @@
 """Remove tracking query keys from absolute HTTP(S) URLs without fetching them."""
 from __future__ import annotations
 import argparse
+import os
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -24,11 +25,15 @@ def clean_url(url:str,remove:set[str]|None=None)->str:
 def clean_text(text:str,remove:set[str]|None=None)->str:
     return "\n".join(clean_url(line,remove) if line.strip() else line for line in text.splitlines())+ ("\n" if text.endswith(("\n","\r")) else "")
 
-def main():
+def main(argv:list[str]|None=None):
     parser=argparse.ArgumentParser(description="Strip tracking query parameters from URLs in a UTF-8 text file; no network requests.")
     parser.add_argument("input",type=Path); parser.add_argument("output",type=Path); parser.add_argument("--remove",action="append",default=[],help="additional query key to remove (repeatable)")
-    args=parser.parse_args()
-    if args.input.resolve()==args.output.resolve(): print("error: input and output must differ"); return 2
+    args=parser.parse_args(argv)
+    same_file=args.input.resolve()==args.output.resolve()
+    if not same_file and args.output.exists():
+        try: same_file=os.path.samefile(args.input,args.output)
+        except OSError: pass
+    if same_file: print("error: input and output must differ"); return 2
     try:
         source=args.input.read_text(encoding="utf-8"); result=clean_text(source,set(args.remove)); args.output.parent.mkdir(parents=True,exist_ok=True); args.output.write_text(result,encoding="utf-8",newline="\n")
     except (OSError,UnicodeError,ValueError) as exc: print(f"error: {exc}"); return 2
