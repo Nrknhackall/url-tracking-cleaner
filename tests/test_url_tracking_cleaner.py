@@ -12,6 +12,8 @@ class URLTests(unittest.TestCase):
     def test_duplicate_tracking_keys_all_removed(self): self.assertEqual(clean_url("https://x.test/?utm_x=1&utm_x=2&ok=3"),"https://x.test/?ok=3")
     def test_blank_ordinary_value_preserved(self): self.assertEqual(clean_url("https://x.test/?a=&utm_campaign=x"),"https://x.test/?a=")
     def test_encoded_tracking_key_decoded_for_match(self): self.assertEqual(clean_url("https://x.test/?utm%5Fsource=a&z=2"),"https://x.test/?z=2")
+    def test_unrelated_query_encoding_is_preserved(self): self.assertEqual(clean_url("https://x.test/?keep=a%20b&plus=a+b&utm_x=1"),"https://x.test/?keep=a%20b&plus=a+b")
+    def test_empty_query_fields_are_preserved(self): self.assertEqual(clean_url("https://x.test/?keep=x&&utm_x=1&"),"https://x.test/?keep=x&&")
     def test_path_fragment_and_host_preserved(self): self.assertEqual(clean_url("https://user@x.test:8443/a%20b?utm_id=x#part"),"https://user@x.test:8443/a%20b#part")
     def test_custom_key(self): self.assertEqual(clean_url("https://x.test/?token=1&keep=2",{"token"}),"https://x.test/?keep=2")
     def test_no_change_returns_original(self):

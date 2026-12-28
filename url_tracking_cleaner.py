@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
 TRACKING={"fbclid","gclid","dclid","msclkid","yclid","mc_cid","mc_eid"}
 def is_tracking(name:str,extra:set[str])->bool:
@@ -17,10 +17,17 @@ def clean_url(url:str,remove:set[str]|None=None)->str:
     try: _=parts.port
     except ValueError as exc: raise ValueError("URL has invalid port") from exc
     extra={key.casefold() for key in (remove or set())}
-    pairs=parse_qsl(parts.query,keep_blank_values=True,strict_parsing=False)
-    filtered=[(key,value) for key,value in pairs if not is_tracking(key,extra)]
-    if len(filtered)==len(pairs): return url
-    return urlunsplit((parts.scheme,parts.netloc,parts.path,urlencode(filtered,doseq=True),parts.fragment))
+    raw_pairs=parts.query.split("&")
+    filtered=[]
+    removed=False
+    for raw_pair in raw_pairs:
+        raw_key=raw_pair.partition("=")[0]
+        if is_tracking(unquote_plus(raw_key),extra):
+            removed=True
+        else:
+            filtered.append(raw_pair)
+    if not removed: return url
+    return urlunsplit((parts.scheme,parts.netloc,parts.path,"&".join(filtered),parts.fragment))
 
 def clean_text(text:str,remove:set[str]|None=None)->str:
     return "\n".join(clean_url(line,remove) if line.strip() else line for line in text.splitlines())+ ("\n" if text.endswith(("\n","\r")) else "")
