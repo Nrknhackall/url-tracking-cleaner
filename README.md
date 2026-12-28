@@ -7,4 +7,4 @@ py -3.12 .\url_tracking_cleaner.py .\links.txt .\clean-links.txt --remove sessio
 py -3.12 -m unittest discover -s tests -v
 ```
 
-Unrelated query parameters, URL path, host, and fragment are preserved. Only one URL per nonblank line is accepted. This removes selected query fields; it is not an anonymity guarantee.
+Unrelated query parameters, their original percent encoding, URL path, host, and fragment are preserved. Only one URL per nonblank line is accepted. This removes selected query fields; it is not an anonymity guarantee.
